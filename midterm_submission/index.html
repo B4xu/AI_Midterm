@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Program Transfer Planner — Course Equivalency</title>
+<style>
+  :root{
+    --bg:#0f1226; --bg2:#171a35; --card:#1d2142; --card2:#252a52;
+    --txt:#eef0ff; --txt2:#a8adcf; --muted:#7d83ac;
+    --line:#2c3160; --accent:#7c83ff; --accent2:#4f57e0;
+    --green:#37d39a; --green-bg:#10362c; --red:#ff7a7a; --red-bg:#3a1620;
+    --amber:#f6c447; --amber-bg:#3a2f0e;
+    --radius:14px; --shadow:0 10px 40px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,#262c63 0,transparent 60%),
+               radial-gradient(900px 500px at -10% 10%,#1c2150 0,transparent 55%),var(--bg);
+    color:var(--txt); line-height:1.55; min-height:100vh; padding:32px 18px 80px;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+  header.hero{margin-bottom:26px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-size:30px;font-weight:800;margin:6px 0 8px;letter-spacing:-.5px}
+  .sub{color:var(--txt2);font-size:15px;max-width:720px}
+  .program-banner{
+    margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:linear-gradient(120deg,var(--accent2),#6a44c9);
+    padding:16px 20px;border-radius:var(--radius);box-shadow:var(--shadow);
+  }
+  .program-banner .label{font-size:12px;text-transform:uppercase;letter-spacing:.14em;opacity:.85}
+  .program-banner .name{font-size:22px;font-weight:800}
+  .program-banner .pill{margin-left:auto;background:rgba(255,255,255,.16);padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600}
+
+  .grid{display:grid;grid-template-columns:1fr;gap:22px;margin-top:24px}
+  @media(min-width:880px){.grid{grid-template-columns:1fr 1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .card .card-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .card .card-head h2{font-size:16px;font-weight:700}
+  .card .card-head .count{margin-left:auto;font-size:12px;color:var(--muted);background:var(--bg2);padding:3px 10px;border-radius:999px}
+  .card .card-body{padding:8px 20px 18px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{ text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+      padding:10px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+  td{padding:9px 8px;border-bottom:1px solid rgba(44,49,96,.5);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:var(--card2)}
+  .code{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;font-weight:700;font-size:12px;padding:3px 11px;border-radius:999px;white-space:nowrap}
+  .yes{color:var(--green);background:var(--green-bg)}
+  .no{color:var(--red);background:var(--red-bg)}
+  .added-row td{background:rgba(124,131,255,.06)}
+  .added-tag{font-size:10px;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:1px 6px;margin-left:8px;vertical-align:middle}
+
+  .scroll{max-height:560px;overflow:auto}
+  .scroll::-webkit-scrollbar{width:10px}
+  .scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+
+  .controls{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+            box-shadow:var(--shadow);padding:20px;display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:7px}
+  .field label{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600}
+  select{
+    background:var(--bg2);color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:11px 14px;font-size:15px;min-width:280px;cursor:pointer;font-family:inherit;
+  }
+  select:focus{outline:none;border-color:var(--accent)}
+  button#transferBtn{
+    background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;border:none;
+    padding:12px 28px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;
+    box-shadow:0 6px 18px rgba(79,87,224,.45);transition:transform .12s,box-shadow .12s;
+  }
+  button#transferBtn:hover{transform:translateY(-1px);box-shadow:0 9px 24px rgba(79,87,224,.6)}
+  button#transferBtn:active{transform:translateY(0)}
+  .hint{font-size:13px;color:var(--muted);width:100%}
+
+  #equivSection{margin-top:26px;display:none}
+  #equivSection.show{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .equiv-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .equiv-head h2{font-size:20px;font-weight:800}
+  .equiv-head .route{color:var(--txt2);font-size:14px}
+  .arrow{color:var(--accent);font-weight:800;margin:0 6px}
+  .na{color:var(--amber);background:var(--amber-bg);font-weight:700;font-size:12px;padding:3px 11px;border-radius:999px}
+  .match-direct{border-left:3px solid var(--green)}
+  .match-mapped{border-left:3px solid var(--accent)}
+  .match-fuzzy{border-left:3px solid var(--amber)}
+  .match-na{border-left:3px solid var(--red)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .summary{font-size:13px;color:var(--txt2);margin-top:10px}
+  footer{margin-top:50px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">Academic Mobility Tool</div>
+    <h1>Program Transfer Planner</h1>
+    <p class="sub">Plan a transfer between academic programs. The tool lists every course from your
+    transcript, then maps your <strong>passed</strong> courses to their closest equivalents in the
+    program you want to transfer to.</p>
+
+    <div class="program-banner">
+      <div>
+        <div class="label">My current program</div>
+        <div class="name" id="myProgramName">Computer Science</div>
+      </div>
+      <div class="pill">B.Sc. · Ilia State University · School of Technology</div>
+    </div>
+  </header>
+
+  <!-- ============ SECTION 1: MY COURSES ============ -->
+  <div class="card">
+    <div class="card-head">
+      <h2>My Courses</h2>
+      <span class="count" id="courseCount"></span>
+    </div>
+    <div class="card-body">
+      <div class="scroll">
+        <table id="coursesTable">
+          <thead><tr><th style="width:64%">Course</th><th>Passed</th></tr></thead>
+          <tbody id="coursesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SECTION 2: CONTROLS ============ -->
+  <div class="controls">
+    <div class="field">
+      <label for="targetSelect">Transfer to (target program)</label>
+      <select id="targetSelect">
+        <option value="" disabled selected>— Select a program —</option>
+      </select>
+    </div>
+    <button id="transferBtn">Transfer →</button>
+    <p class="hint">Only <strong>passed</strong> courses are evaluated for equivalency. Unpassed / in-progress courses are excluded.</p>
+  </div>
+
+  <!-- ============ SECTION 3: EQUIVALENCY ============ -->
+  <section id="equivSection">
+    <div class="card">
+      <div class="card-head">
+        <div class="equiv-head" style="margin:0">
+          <h2>Equivalency Table</h2>
+          <span class="route" id="equivRoute"></span>
+        </div>
+        <span class="count" id="equivCount"></span>
+      </div>
+      <div class="card-body">
+        <table id="equivTable">
+          <thead><tr><th style="width:50%">My course (passed)</th><th>Equivalent in new program</th></tr></thead>
+          <tbody id="equivBody"></tbody>
+        </table>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--green)"></i> Direct (same course)</span>
+          <span><i class="dot" style="background:var(--accent)"></i> Mapped (known rule)</span>
+          <span><i class="dot" style="background:var(--amber)"></i> Fuzzy (title similarity)</span>
+          <span><i class="dot" style="background:var(--red)"></i> No equivalent (N/A)</span>
+        </div>
+        <p class="summary" id="equivSummary"></p>
+      </div>
+    </div>
+  </section>
+
+  <footer>Course data sourced from the Ilia State University BTE faculty published curricula. Equivalency is heuristic and for planning purposes only.</footer>
+</div>
+
+<script>
+/* ===================================================================
+   DATA
+   ===================================================================
+   NOTE: `myCourses` should mirror the student's Argus transcript
+   EXACTLY (completed, failed, and in-progress), followed by 5 extra
+   chosen courses from the program (always counted as passed).
+   Edit this array to match your real transcript.
+=================================================================== */
+
+const MY_PROGRAM = "Computer Science";
+
+// passed: true = "Yes", false = "No" (not passed / in progress)
+// added:  true  = one of the 5 extra program courses (always passed)
+const myCourses = [
+  // ---- Transcript (placeholder built from the CS curriculum) ----
+  {code:"MATH150", title:"Calculus I",                          passed:true},
+  {code:"CS212",   title:"Cyberlaw and Ethics",                 passed:true},
+  {code:"P432",    title:"Introduction to Modern Thought I",    passed:true},
+  {code:"CS50",    title:"Introduction to Programming",         passed:true},
+  {code:"Q185",    title:"English Language Course C1-1",         passed:true},
+  {code:"MATH151", title:"Calculus II",                         passed:true},
+  {code:"CS211",   title:"Object Oriented Programming",         passed:true},
+  {code:"DE112",   title:"Mathematical Foundation of Computing",passed:true},
+  {code:"DE111",   title:"Computer Organization",               passed:true},
+  {code:"Q955",    title:"English Language Course C1-2",         passed:true},
+  {code:"MATH252", title:"Calculus III",                        passed:true},
+  {code:"CS311",   title:"Programming Languages",               passed:true},
+  {code:"MATH254", title:"Introduction to Linear Algebra",      passed:true},
+  {code:"PHYS195", title:"Basics of Physics I",                 passed:true},
+  {code:"EE300",   title:"Computational and Statistical Methods",passed:true},
+  {code:"CS312",   title:"Computer and Data Networks",          passed:true},
+  {code:"CS221",   title:"Algorithms and Data Structures",      passed:true},
+  {code:"MATH311", title:"Principles of Numerical Methods",     passed:false},  // in progress
+  {code:"PHYS196", title:"Basics of Physics II",                passed:true},
+  {code:"CS223",   title:"Introduction to Cybersecurity",       passed:true},
+  {code:"CS313",   title:"Elements of Computational Complexity",passed:false},  // failed
+  {code:"DE101",   title:"Introduction to Operating Systems",   passed:true},
+  {code:"P737",    title:"Academic Techniques",                 passed:true},
+  {code:"CS321",   title:"Introduction to Machine Learning",    passed:false},  // in progress
+  {code:"CS322",   title:"Databases and Information Systems",   passed:false},  // in progress
+  {code:"CS323",   title:"Design Patterns",                     passed:false},  // in progress
+
+  // ---- 5 additional chosen program courses (always passed) ----
+  {code:"CS413",   title:"Web Programming",                     passed:true, added:true},
+  {code:"CS324",   title:"Artificial Neural Networks",          passed:true, added:true},
+  {code:"CS327",   title:"Computer Vision",                     passed:true, added:true},
+  {code:"CS421",   title:"Mobile Applications Development",      passed:true, added:true},
+  {code:"CS411",   title:"Nand2Tetris",                         passed:true, added:true},
+];
+
+/* ---- Target programs (every program EXCEPT my own) ---- */
+const programs = {
+  "Computer Engineering": [
+    {code:"MATH150", title:"Calculus I"},
+    {code:"MATH151", title:"Calculus II"},
+    {code:"MATH252", title:"Calculus III"},
+    {code:"MATH254", title:"Introduction to Linear Algebra"},
+    {code:"MATH311", title:"Principles of Numerical Methods"},
+    {code:"PHYS195", title:"Basics of Physics I"},
+    {code:"PHYS196", title:"Basics of Physics II"},
+    {code:"CHEM100", title:"Introduction to General Chemistry"},
+    {code:"P432",    title:"Introduction to Modern Thought I"},
+    {code:"P737",    title:"Academic Techniques"},
+    {code:"R205",    title:"Basics of Entrepreneurship"},
+    {code:"CS50",    title:"Introduction to Programming"},
+    {code:"CE111",   title:"Procedural Programming with C"},
+    {code:"DE112",   title:"Mathematical Foundation of Computing"},
+    {code:"DE111",   title:"Computer Organization"},
+    {code:"DE101",   title:"Introduction to Operating Systems"},
+    {code:"CS221",   title:"Algorithms and Data Structures"},
+    {code:"CS312",   title:"Computer and Data Networks"},
+    {code:"CS326",   title:"System Programming"},
+    {code:"CS223",   title:"Introduction to Cybersecurity"},
+    {code:"CS325",   title:"Computer Graphics"},
+    {code:"EE210",   title:"Circuit Analysis I"},
+    {code:"EE310",   title:"Circuit Analysis II"},
+    {code:"EE300",   title:"Computational and Statistical Methods"},
+    {code:"EE410",   title:"Signals and Systems"},
+    {code:"CE375",   title:"Embedded Systems"},
+    {code:"CE470",   title:"Digital Circuits"},
+    {code:"T077",    title:"Architecture and Programming of Microprocessors"},
+    {code:"T028",    title:"IT Project Management"},
+    {code:"CE490A",  title:"Senior Design Project A"},
+    {code:"CE490B",  title:"Senior Design Project B"},
+  ],
+  "Electrical and Electronics Engineering": [
+    {code:"MATH150", title:"Calculus I"},
+    {code:"MATH151", title:"Calculus II"},
+    {code:"MATH252", title:"Calculus III"},
+    {code:"MATH254", title:"Introduction to Linear Algebra"},
+    {code:"PHYS195", title:"Basics of Physics I"},
+    {code:"PHYS196", title:"Basics of Physics II"},
+    {code:"CHEM100", title:"Introduction to General Chemistry"},
+    {code:"CS50",    title:"Introduction to Programming"},
+    {code:"P432",    title:"Introduction to Modern Thought I"},
+    {code:"P737",    title:"Academic Techniques"},
+    {code:"EE300",   title:"Computational and Statistical Methods"},
+    {code:"EE210",   title:"Circuit Analysis I"},
+    {code:"EE310",   title:"Circuit Analysis II"},
+    {code:"EE410",   title:"Signals and Systems"},
+    {code:"EE450",   title:"Digital Signal Processing"},
+    {code:"EE380",   title:"Electrical Energy Conversion"},
+    {code:"EE420",   title:"Feedback Control Systems"},
+    {code:"EE458",   title:"Analog and Pulse Communication Systems"},
+    {code:"EE480",   title:"Power System Analysis"},
+    {code:"EE483",   title:"Power Distribution Systems"},
+    {code:"EE534",   title:"Solid State Devices"},
+    {code:"EE558",   title:"Digital Communications"},
+    {code:"EE581",   title:"Power System Dynamics"},
+    {code:"CE470",   title:"Digital Circuits"},
+    {code:"T077",    title:"Architecture and Programming of Microprocessors"},
+    {code:"EE490",   title:"Senior Design Project"},
+  ],
+  "Mathematics": [
+    {code:"M101", title:"Introduction to Mathematical Analysis"},
+    {code:"M102", title:"Foundations of Mathematics"},
+    {code:"P737", title:"Academic Techniques"},
+    {code:"P432", title:"Introduction to Modern Thought I"},
+    {code:"CS50", title:"Introduction to Programming"},
+    {code:"M110", title:"Mathematical Analysis I"},
+    {code:"M111", title:"Mathematical Analysis II"},
+    {code:"M112", title:"Mathematical Analysis III"},
+    {code:"M120", title:"Analytic Geometry I"},
+    {code:"M121", title:"Analytic Geometry II"},
+    {code:"M130", title:"Higher Algebra I"},
+    {code:"M131", title:"Higher Algebra II"},
+    {code:"M140", title:"Probability Theory and Mathematical Statistics I"},
+    {code:"M141", title:"Probability Theory and Mathematical Statistics II"},
+    {code:"M150", title:"Differential Geometry and Topology"},
+    {code:"M151", title:"Introduction to Theory of Groups"},
+    {code:"M160", title:"Ordinary Differential Equations"},
+    {code:"M161", title:"Theory of Functions and Functional Analysis"},
+    {code:"M162", title:"Complex Analysis"},
+    {code:"M170", title:"Integral Equations I"},
+    {code:"M171", title:"Equations of Mathematical Physics"},
+    {code:"M180", title:"Elements of Discrete Mathematics"},
+    {code:"M181", title:"Elements of Topology and Combinatorial Geometry"},
+    {code:"M190", title:"Numerical Methods I"},
+    {code:"M191", title:"Programming in Python"},
+    {code:"M192", title:"Data Analysis with Python"},
+  ],
+};
+
+/* ===================================================================
+   EQUIVALENCY ENGINE
+   Pipeline per passed course (first rule that matches wins):
+     1. DIRECT  – identical course code exists in the target program.
+     2. MAPPED  – a hand-curated cross-program rule (synonyms map).
+     3. FUZZY   – normalized title token-overlap (Jaccard) >= threshold.
+     4. N/A     – nothing reasonable found.
+=================================================================== */
+
+// Curated cross-program equivalence rules, keyed by my course code.
+// Each entry maps to a *title* in the target program.
+const MAP_RULES = {
+  "Mathematics": {
+    MATH150:"Mathematical Analysis I",
+    MATH151:"Mathematical Analysis II",
+    MATH252:"Mathematical Analysis III",
+    MATH254:"Higher Algebra I",
+    EE300:"Probability Theory and Mathematical Statistics I",
+    MATH311:"Numerical Methods I",
+    CS50:"Introduction to Programming",
+    CS211:"Programming in Python",
+    CS321:"Data Analysis with Python",
+    CS221:"Elements of Discrete Mathematics",
+    DE112:"Foundations of Mathematics",
+    P432:"Introduction to Modern Thought I",
+    P737:"Academic Techniques",
+  },
+  "Electrical and Electronics Engineering": {
+    EE300:"Computational and Statistical Methods",
+    CS321:"Digital Signal Processing",   // ML / data-driven signal modelling
+    CS327:"Digital Signal Processing",   // computer vision -> signal processing
+    CS324:"Feedback Control Systems",    // neural nets -> control/adaptive systems
+    DE111:"Digital Circuits",
+  },
+  "Computer Engineering": {
+    CS211:"Procedural Programming with C", // OOP -> closest programming course
+    CS321:"System Programming",
+  },
+};
+
+const STOP = new Set(["the","of","to","and","a","an","in","for","with","i","ii","iii","iv","v",
+  "introduction","intro","course","language","practical","basics","basic","elements","element",
+  "principles","principle","theory","general","modern","advanced"]);
+
+function normTokens(title){
+  return title.toLowerCase()
+    .replace(/[^a-z0-9 ]/g," ")
+    .split(/\s+/)
+    .filter(w=>w && !STOP.has(w));
+}
+function jaccard(a,b){
+  const A=new Set(a), B=new Set(b);
+  if(!A.size||!B.size) return 0;
+  let inter=0; A.forEach(x=>{if(B.has(x))inter++;});
+  return inter/(A.size+B.size-inter);
+}
+
+function findEquivalent(course, targetName){
+  const target = programs[targetName];
+
+  // 1. DIRECT — same code
+  const direct = target.find(t=>t.code===course.code);
+  if(direct) return {title:`${direct.title}`, code:direct.code, kind:"direct"};
+
+  // 2. MAPPED — curated rule
+  const ruleSet = MAP_RULES[targetName]||{};
+  if(ruleSet[course.code]){
+    const m = target.find(t=>t.title===ruleSet[course.code]);
+    if(m) return {title:m.title, code:m.code, kind:"mapped"};
+  }
+
+  // 3. FUZZY — title similarity
+  const myTok = normTokens(course.title);
+  let best=null, bestScore=0;
+  for(const t of target){
+    const s = jaccard(myTok, normTokens(t.title));
+    if(s>bestScore){bestScore=s; best=t;}
+  }
+  if(best && bestScore>=0.34) return {title:best.title, code:best.code, kind:"fuzzy", score:bestScore};
+
+  // 4. N/A
+  return {title:"N/A", kind:"na"};
+}
+
+/* ===================================================================
+   RENDERING
+=================================================================== */
+function renderCourses(){
+  document.getElementById("myProgramName").textContent = MY_PROGRAM;
+  const body=document.getElementById("coursesBody");
+  body.innerHTML = myCourses.map(c=>{
+    const cls = c.added ? "added-row" : "";
+    const tag = c.added ? `<span class="added-tag">added</span>` : "";
+    const badge = c.passed
+        ? `<span class="badge yes">Yes</span>`
+        : `<span class="badge no">No</span>`;
+    return `<tr class="${cls}">
+      <td><span class="code">${c.code||""}</span> &nbsp;${c.title}${tag}</td>
+      <td>${badge}</td></tr>`;
+  }).join("");
+  document.getElementById("courseCount").textContent =
+    `${myCourses.length} courses · ${myCourses.filter(c=>c.passed).length} passed`;
+}
+
+function populateDropdown(){
+  const sel=document.getElementById("targetSelect");
+  Object.keys(programs).forEach(name=>{
+    if(name===MY_PROGRAM) return;            // never offer my own program
+    const opt=document.createElement("option");
+    opt.value=name; opt.textContent=name;
+    sel.appendChild(opt);
+  });
+}
+
+function runTransfer(){
+  const targetName=document.getElementById("targetSelect").value;
+  if(!targetName){
+    document.getElementById("targetSelect").focus();
+    return;
+  }
+  const passed = myCourses.filter(c=>c.passed);
+  const rows = passed.map(c=>({course:c, eq:findEquivalent(c,targetName)}));
+
+  const KIND = {
+    direct:{cls:"match-direct", render:e=>`<span class="code">${e.code}</span> &nbsp;${e.title} <span class="badge yes" style="margin-left:6px">direct</span>`},
+    mapped:{cls:"match-mapped", render:e=>`<span class="code">${e.code}</span> &nbsp;${e.title} <span class="badge" style="margin-left:6px;color:var(--accent);background:rgba(124,131,255,.12)">mapped</span>`},
+    fuzzy: {cls:"match-fuzzy",  render:e=>`<span class="code">${e.code}</span> &nbsp;${e.title} <span class="na" style="margin-left:6px">~${Math.round(e.score*100)}%</span>`},
+    na:    {cls:"match-na",     render:()=>`<span class="na">N/A</span>`},
+  };
+
+  document.getElementById("equivBody").innerHTML = rows.map(r=>{
+    const k=KIND[r.eq.kind];
+    return `<tr class="${k.cls}">
+      <td><span class="code">${r.course.code}</span> &nbsp;${r.course.title}</td>
+      <td>${k.render(r.eq)}</td></tr>`;
+  }).join("");
+
+  const matched = rows.filter(r=>r.eq.kind!=="na").length;
+  document.getElementById("equivRoute").innerHTML =
+    `${MY_PROGRAM} <span class="arrow">→</span> ${targetName}`;
+  document.getElementById("equivCount").textContent = `${rows.length} passed courses`;
+  document.getElementById("equivSummary").textContent =
+    `${matched} of ${rows.length} passed courses have a reasonable equivalent in ${targetName}; `+
+    `${rows.length-matched} have no equivalent (N/A).`;
+  document.getElementById("equivSection").classList.add("show");
+  document.getElementById("equivSection").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* ---- init ---- */
+renderCourses();
+populateDropdown();
+document.getElementById("transferBtn").addEventListener("click", runTransfer);
+</script>
+</body>
+</html>
